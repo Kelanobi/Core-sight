@@ -1,8 +1,14 @@
 {
   "name": "core-insight",
   "version": "0.1.0",
+  "description": "Friendly Windows activity monitor built with Tauri, React, TypeScript, and Rust.",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kelanobi/Core-sight.git"
+  },
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
