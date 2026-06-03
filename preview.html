@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Core Insight Preview</title>
+    <style>
+      :root {
+        color: #182230;
+        background: #eef3f8;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(238, 243, 248, 0.96)), #eef3f8;
+      }
+
+      main {
+        width: min(1180px, calc(100vw - 28px));
+        margin: 0 auto;
+        padding: 22px 0 32px;
+      }
+
+      header,
+      .metrics,
+      .insights,
+      .controls,
+      .filters,
+      .grid,
+      .title,
+      .metric,
+      .legend,
+      .tabs {
+        display: flex;
+      }
+
+      header {
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 22px;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .clock {
+        min-width: 148px;
+        padding: 9px 12px;
+        border: 1px solid #d5dde8;
+        border-radius: 8px;
+        background: #fff;
+        text-align: right;
+      }
+
+      .clock strong,
+      .clock span {
+        display: block;
+      }
+
+      .clock strong {
+        font-size: 18px;
+      }
+
+      .clock span {
+        margin-top: 2px;
+        color: #66768a;
+        font-size: 12px;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(28px, 4vw, 42px);
+        line-height: 1.08;
+      }
+
+      h2 {
+        font-size: 17px;
+      }
+
+      .eyebrow {
+        margin-bottom: 5px;
+        color: #2f6df6;
+        font-size: 13px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+        cursor: pointer;
+      }
+
+      .refresh {
+        width: 42px;
+        height: 42px;
+        border: 1px solid #cad5e2;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .metric,
+      .panel {
+        border: 1px solid #d5dde8;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 8px 28px rgba(34, 48, 73, 0.08);
+      }
+
+      .metric {
+        align-items: center;
+        gap: 14px;
+        min-height: 86px;
+        padding: 16px 18px;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .metric.active {
+        border-color: #2f6df6;
+        box-shadow: 0 10px 28px rgba(47, 109, 246, 0.14);
+      }
+
+      .metric::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--tile-color, #2f6df6) var(--tile-fill, 0%), #e8eef6 var(--tile-fill, 0%));
+      }
+
+      .icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 8px;
+        color: var(--tile-color, #2f6df6);
+        background: color-mix(in srgb, var(--tile-color, #2f6df6) 13%, white);
+        font-weight: 800;
+      }
+
+      .metric span,
+      .metric small {
+        display: block;
+        color: #5f6d7e;
+        font-size: 12px;
+      }
+
+      .metric strong {
+        display: block;
+        margin: 3px 0;
+        font-size: 28px;
+        line-height: 1;
+      }
+
+      .change-strip {
+        margin-bottom: 14px;
+      }
+
+      .change-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .change-card {
+        display: grid;
+        gap: 6px;
+        min-height: 92px;
+        padding: 13px;
+        border: 1px solid #e1e8f0;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .change-card strong {
+        font-size: 15px;
+      }
+
+      .change-card span {
+        color: #64748b;
+        font-size: 12px;
+      }
+
+      .change-pill {
+        justify-self: start;
+        padding: 5px 8px;
+        border-radius: 999px;
+        color: var(--change-text, #1d4ed8);
+        background: var(--change-bg, #dbeafe);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .insights {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.7fr) minmax(420px, 1.3fr);
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .cpu-panel {
+        margin-bottom: 14px;
+      }
+
+      .core-layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.42fr) minmax(360px, 0.58fr);
+        gap: 14px;
+      }
+
+      .core-bars {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        max-height: 260px;
+        overflow: auto;
+        padding-right: 4px;
+      }
+
+      .core-bar {
+        display: grid;
+        grid-template-columns: 44px 1fr 42px;
+        align-items: center;
+        gap: 8px;
+        padding: 8px;
+        border: 1px solid #e1e8f0;
+        border-radius: 8px;
+        background: #fff;
+        font-size: 12px;
+      }
+
+      .core-bar strong {
+        font-size: 12px;
+      }
+
+      .core-track {
+        height: 38px;
+        display: flex;
+        align-items: end;
+        border-radius: 6px;
+        background: #edf2f7;
+        overflow: hidden;
+      }
+
+      .core-fill {
+        width: 100%;
+        min-height: 2px;
+        background: var(--core-color, #2f6df6);
+        transition: height 180ms linear, background-color 180ms linear;
+      }
+
+      #core-history {
+        width: 100%;
+        height: 260px;
+        border: 1px solid #d8e0ea;
+        border-radius: 8px;
+        background: #08111f;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .title {
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 14px;
+      }
+
+      .reasons {
+        display: grid;
+        gap: 10px;
+      }
+
+      .reasons p {
+        padding: 12px;
+        border-left: 4px solid #e15b3f;
+        border-radius: 6px;
+        background: #fff4f0;
+      }
+
+      canvas {
+        width: 100%;
+        height: 270px;
+        border: 1px solid #d8e0ea;
+        border-radius: 8px;
+            background: #f8fafc;
+        cursor: pointer;
+      }
+
+      .activity-map {
+        display: grid;
+        gap: 10px;
+        min-height: 286px;
+      }
+
+      .activity-card {
+        display: grid;
+        grid-template-columns: minmax(140px, 0.8fr) minmax(240px, 1.5fr) minmax(88px, auto);
+        align-items: center;
+        gap: 14px;
+        padding: 12px;
+        border: 1px solid #e1e8f0;
+        border-left: 1px solid #e1e8f0;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+      }
+
+      .activity-card:hover {
+        border-color: #aabcf8;
+        box-shadow: 0 8px 22px rgba(47, 109, 246, 0.12);
+        transform: translateY(-1px);
+      }
+
+      .activity-name strong,
+      .activity-name small {
+        display: block;
+      }
+
+      .activity-name small {
+        margin-top: 2px;
+        color: #66768a;
+        font-size: 12px;
+      }
+
+      .activity-meters {
+        display: grid;
+        gap: 7px;
+      }
+
+      .meter-line {
+        display: grid;
+        grid-template-columns: 42px 1fr 54px;
+        align-items: center;
+        gap: 8px;
+        color: #526174;
+        font-size: 12px;
+      }
+
+      .meter-track {
+        position: relative;
+        height: 10px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #e8eef6;
+      }
+
+      .meter-fill {
+        height: 100%;
+        border-radius: inherit;
+        background: var(--meter-color, #2f6df6);
+        transition: width 260ms ease, background-color 260ms ease;
+      }
+
+      .meter-fill.active::after {
+        content: "";
+        display: block;
+        width: 36px;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+        animation: meter-sweep 1.4s linear infinite;
+      }
+
+      @keyframes meter-sweep {
+        from {
+          transform: translateX(-40px);
+        }
+        to {
+          transform: translateX(180px);
+        }
+      }
+
+      .activity-impact {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+        min-width: 82px;
+        padding: 9px 10px;
+        border-radius: 8px;
+        color: var(--impact-text, #183153);
+        background: var(--impact-bg, #eef4ff);
+        font-weight: 800;
+        text-align: center;
+      }
+
+      .activity-impact span {
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0.74;
+      }
+
+      .activity-impact strong {
+        font-size: 14px;
+      }
+
+      .legend {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .legend span,
+      .filters label,
+      .badge {
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .legend span {
+        padding: 6px 9px;
+        color: #425167;
+        background: #edf2f7;
+      }
+
+      .controls {
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex: 1;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid #cfd9e5;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .search input {
+        width: 100%;
+        border: 0;
+        outline: 0;
+      }
+
+      select {
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid #cfd9e5;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .filters {
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-bottom: 14px;
+      }
+
+      .filters label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 11px;
+        border: 1px solid #cdd8e5;
+        background: #fff;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(330px, 0.55fr);
+        gap: 14px;
+      }
+
+      .table-wrap {
+        overflow: auto;
+        max-height: 430px;
+      }
+
+      table {
+        width: 100%;
+        min-width: 960px;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 11px 10px;
+        border-bottom: 1px solid #edf1f6;
+        text-align: left;
+        vertical-align: top;
+        font-size: 13px;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        color: #5f6d7e;
+      }
+
+      td small {
+        display: block;
+        margin-top: 2px;
+        color: #718096;
+        font-size: 11px;
+      }
+
+      tbody tr {
+        cursor: pointer;
+      }
+
+      tbody tr:hover {
+        background: #f6f9fd;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 92px;
+        min-height: 28px;
+        padding: 6px 10px;
+        background: #edf2f7;
+        line-height: 1;
+        text-align: center;
+        text-transform: capitalize;
+        white-space: nowrap;
+      }
+
+      .user-app {
+        color: #114c87;
+        background: #e7f1ff;
+      }
+
+      .background {
+        color: #065f56;
+        background: #ddf7f1;
+      }
+
+      .windows-system {
+        color: #62420b;
+        background: #fff2cf;
+      }
+
+      .security {
+        color: #7b2738;
+        background: #ffe4eb;
+      }
+
+      .unknown {
+        color: #4b5565;
+        background: #e5e7eb;
+      }
+
+      .timeline {
+        display: grid;
+        grid-template-columns: repeat(30, 1fr);
+        align-items: end;
+        gap: 5px;
+        height: 155px;
+        border-bottom: 1px solid #dce4ee;
+        padding-top: 12px;
+      }
+
+      .bar {
+        min-height: 10px;
+        border-radius: 999px 999px 2px 2px;
+        background: var(--bar-color, #2f6df6);
+        box-shadow: 0 0 14px color-mix(in srgb, var(--bar-color, #2f6df6) 36%, transparent);
+        transition: height 260ms ease, background-color 260ms ease;
+      }
+
+      .spikes {
+        display: grid;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .spike {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 10px;
+        border: 0;
+        border-radius: 6px;
+        color: inherit;
+        background: #f4f7fb;
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        justify-content: flex-end;
+        background: rgba(24, 34, 48, 0.28);
+      }
+
+      .drawer-backdrop.open {
+        display: flex;
+      }
+
+      .process-drawer {
+        position: relative;
+        width: min(420px, 100vw);
+        height: 100%;
+        padding: 26px;
+        overflow: auto;
+        background: #fff;
+        box-shadow: -18px 0 36px rgba(24, 34, 48, 0.18);
+      }
+
+      .drawer-close {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 34px;
+        height: 34px;
+        border: 1px solid #d5dde8;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .process-drawer h2 {
+        margin: 14px 0 3px;
+        font-size: 26px;
+      }
+
+      .drawer-subtitle {
+        color: #66768a;
+        font-size: 13px;
+      }
+
+      .drawer-explain {
+        margin: 18px 0;
+        color: #2f3c4d;
+        line-height: 1.5;
+      }
+
+      .drawer-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .drawer-stats div,
+      .path-box {
+        padding: 12px;
+        border: 1px solid #dce4ee;
+        border-radius: 8px;
+        background: #f8fafc;
+      }
+
+      .drawer-stats span,
+      .path-box span {
+        display: block;
+        color: #64748b;
+        font-size: 12px;
+      }
+
+      .drawer-stats strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 18px;
+      }
+
+      .path-box {
+        margin-top: 12px;
+      }
+
+      .path-box p {
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+        color: #263445;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Core Insight</h1>
+        </div>
+        <div class="header-actions">
+          <div class="clock">
+            <strong id="clock-time">--:--:--</strong>
+            <span id="clock-date">--</span>
+          </div>
+          <button class="refresh" id="refresh" title="Refresh activity">↻</button>
+        </div>
+      </header>
+
+      <section class="metrics">
+        <button class="metric active" data-metric="cpu" id="cpu-tile"><div class="icon">CPU</div><div><span>CPU</span><strong id="cpu">--</strong></div></button>
+        <button class="metric" data-metric="memory" id="memory-tile"><div class="icon">RAM</div><div><span>Memory</span><strong id="memory">--</strong><small id="memory-detail">--</small></div></button>
+        <button class="metric" data-metric="processes" id="process-tile"><div class="icon">APP</div><div><span>Running tasks</span><strong id="count">--</strong><small>processes</small></div></button>
+      </section>
+      <section class="panel change-strip">
+        <div class="title"><strong>↕</strong><h2>What changed</h2></div>
+        <div class="change-grid" id="change-grid">
+          <div class="change-card"><strong>Watching</strong><span>Changes appear as activity shifts.</span></div>
+        </div>
+      </section>
+
+      <section class="panel cpu-panel">
+        <div class="title"><strong>▥</strong><h2>CPU cores</h2></div>
+        <div class="core-layout">
+          <div class="core-bars" id="core-bars"></div>
+          <canvas id="core-history"></canvas>
+        </div>
+        <div class="legend">
+          <span>Each bar = one logical core now</span>
+          <span>Each line = one core over time</span>
+        </div>
+      </section>
+
+      <section class="insights">
+        <div class="panel">
+          <div class="title"><strong>◇</strong><h2 id="insight-title">System signals</h2></div>
+          <div class="reasons" id="reasons"></div>
+        </div>
+        <div class="panel">
+          <div class="title"><strong>▦</strong><h2>Activity map</h2></div>
+          <div class="activity-map" id="activity-map"></div>
+          <div class="legend">
+            <span>Green = low</span>
+            <span>Amber = medium</span>
+            <span>Red = high</span>
+            <span>Impact = overall pressure</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <label class="search">⌕ <input id="search" placeholder="Search processes or explanations" /></label>
+        <select id="sort">
+          <option value="cpu">Highest CPU</option>
+          <option value="memory">Highest memory</option>
+          <option value="disk">Highest disk</option>
+          <option value="network">Highest network</option>
+        </select>
+      </section>
+
+      <section class="filters">
+        <label><input type="checkbox" value="user-app" checked /> User apps</label>
+        <label><input type="checkbox" value="background" checked /> Background apps</label>
+        <label><input type="checkbox" value="windows-system" /> Windows system</label>
+        <label><input type="checkbox" value="startup" /> Startup apps</label>
+        <label><input type="checkbox" value="unknown" /> Unknown</label>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="title"><h2>What's running</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Type</th><th>CPU</th><th>Memory</th><th>Disk</th><th>Network</th><th>GPU</th></tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="title"><strong>▥</strong><h2>Spike timeline</h2></div>
+          <div class="timeline" id="timeline"></div>
+          <div class="spikes" id="spikes"></div>
+        </div>
+      </section>
+    </main>
+    <div class="drawer-backdrop" id="drawer-backdrop">
+      <aside class="process-drawer" id="process-drawer"></aside>
+    </div>
+
+    <script>
+      const names = [
+        ["MsMpEng.exe", "Windows Defender", "security", "Windows Defender checking files for malware."],
+        ["Code.exe", "Visual Studio Code", "user-app", "Visual Studio Code window, extension host, or language tool."],
+        ["OneDrive.exe", "OneDrive", "background", "OneDrive syncing files between this laptop and the cloud."],
+        ["SearchIndexer.exe", "Windows Search Indexer", "windows-system", "Windows Search building an index so file searches are faster."],
+        ["msedge.exe", "Microsoft Edge", "user-app", "Web browser tab, extension, or helper process."],
+        ["svchost.exe", "Windows Service Host", "windows-system", "Windows service host. Many built-in Windows services run inside it."],
+        ["Teams.exe", "Microsoft Teams", "background", "Microsoft Teams keeping chat, calls, or notifications ready."],
+        ["dwm.exe", "Desktop Window Manager", "windows-system", "Desktop Window Manager drawing windows, animations, and monitor effects."],
+        ["UnknownHelper.exe", "Unknown Helper", "unknown", "No built-in explanation yet. Check the file path and publisher before changing anything."]
+      ];
+
+      let processes = [];
+      let frame = 0;
+      let memoryUsed = 9.8 * 1024 ** 3;
+      let memoryTotal = 16 * 1024 ** 3;
+      let systemCpu = 0;
+      let perCoreCpu = [];
+      let coreHistory = [];
+      const coreColors = ["#38bdf8", "#a78bfa", "#22c55e", "#f97316", "#f43f5e", "#eab308", "#14b8a6", "#60a5fa", "#fb7185", "#84cc16", "#c084fc", "#facc15", "#2dd4bf", "#f87171", "#818cf8", "#34d399"];
+      let previousGroups = new Map();
+      let changeEvents = [];
+      let liveMode = false;
+      let selectedMetric = "cpu";
+      let waveHits = [];
+      const canvas = document.querySelector("#waves");
+      const ctx = canvas?.getContext("2d");
+      const colors = ["#2f6df6", "#0f9f8f", "#e15b3f", "#8a5cf6", "#d29b19", "#d94f91", "#1b8f3a", "#536170"];
+
+      function formatBytes(bytes) {
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        const index = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), units.length - 1);
+        return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+      }
+
+      function formatPercent(value) {
+        return `${Math.max(0, value).toFixed(value >= 10 ? 0 : 1)}%`;
+      }
+
+      function updateClock() {
+        const now = new Date();
+        document.querySelector("#clock-time").textContent = now.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        document.querySelector("#clock-date").textContent = now.toLocaleDateString([], {
+          weekday: "short",
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        });
+      }
+
+      function normalizeProcess(p) {
+        return {
+          pid: p.pid,
+          name: p.name,
+          displayName: p.displayName,
+          type: p.processType,
+          explanation: p.explanation,
+          cpu: p.cpuUsage,
+          memory: p.memoryBytes,
+          disk: p.diskReadBytes + p.diskWriteBytes,
+          network: p.networkScore,
+          gpu: p.gpuUsage,
+          startup: p.isStartup,
+          path: p.executable || "Not available"
+        };
+      }
+
+      function demoTick() {
+        const phase = Date.now() / 1200;
+        memoryUsed = (0.55 + Math.max(0, Math.sin(phase / 2)) * 0.24) * memoryTotal;
+        perCoreCpu = Array.from({ length: 14 }, (_, index) => Math.max(0, Math.min(100, 12 + Math.sin(phase * 1.8 + index) * 10 + Math.random() * 18)));
+        processes = names.map(([name, displayName, type, explanation], index) => {
+          const pulse = Math.max(0, Math.sin(phase + index * 0.8));
+          return {
+            pid: 3200 + index,
+            name,
+            displayName,
+            type,
+            explanation,
+            cpu: Math.round((pulse * (index === 0 ? 44 : 22) + 2 + index) * 10) / 10,
+            memory: (180 + index * 92 + pulse * 350) * 1024 * 1024,
+            disk: Math.round((index % 3 === 0 ? 7500000 : 650000) * pulse + (index % 2 === 0 ? 5600000 : 380000) * pulse),
+            network: index === 2 || index === 4 || index === 6 ? 2 + pulse * 8 : pulse,
+            gpu: index === 4 || index === 7 ? Math.round(pulse * 20) : 0,
+            startup: index === 2 || index === 6,
+            path: `C:\\Program Files\\${name.replace(".exe", "")}\\${name}`
+          };
+        });
+        systemCpu = Math.min(100, processes.reduce((sum, p) => sum + p.cpu, 0) / 2.3);
+        render();
+      }
+
+      async function tick() {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 1800);
+          const response = await fetch("/api/snapshot", { cache: "no-store", signal: controller.signal });
+          clearTimeout(timeout);
+          if (!response.ok) throw new Error("snapshot unavailable");
+          const snapshot = await response.json();
+          liveMode = true;
+          systemCpu = snapshot.totalCpuUsage;
+          perCoreCpu = snapshot.perCoreCpu || [];
+          memoryUsed = snapshot.usedMemoryBytes;
+          memoryTotal = snapshot.totalMemoryBytes;
+          processes = snapshot.processes.map(normalizeProcess);
+          render();
+        } catch {
+          liveMode = false;
+          demoTick();
+        }
+      }
+
+      function filtered() {
+        const active = new Set([...document.querySelectorAll(".filters input:checked")].map((input) => input.value));
+        const q = document.querySelector("#search").value.toLowerCase();
+        const sort = document.querySelector("#sort").value;
+        return processes
+          .filter((p) => (active.has(p.type) || (active.has("startup") && p.startup)) && (p.displayName.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.explanation.toLowerCase().includes(q)))
+          .sort((a, b) => (sort === "memory" ? b.memory - a.memory : sort === "disk" ? b.disk - a.disk : sort === "network" ? b.network - a.network : b.cpu - a.cpu));
+      }
+
+      function groupedProcesses(list) {
+        const groups = new Map();
+        for (const process of list) {
+          const key = process.displayName;
+          const current = groups.get(key);
+          if (!current) {
+            groups.set(key, { ...process, count: 1, children: [process] });
+          } else {
+            current.cpu += process.cpu;
+            current.memory += process.memory;
+            current.disk += process.disk;
+            current.network += process.network;
+            current.gpu = Math.max(current.gpu, process.gpu);
+            current.count += 1;
+            current.children.push(process);
+          }
+        }
+        return [...groups.values()].sort((a, b) => b.cpu + b.memory / 1e9 + b.disk / 2e7 - (a.cpu + a.memory / 1e9 + a.disk / 2e7));
+      }
+
+      function updateChanges(visible) {
+        const groups = groupedProcesses(visible);
+        const nextGroups = new Map(groups.map((group) => [group.displayName, group]));
+        const now = Date.now();
+        const detected = [];
+
+        for (const group of groups) {
+          const previous = previousGroups.get(group.displayName);
+          if (!previous) continue;
+
+          const cpuDelta = group.cpu - previous.cpu;
+          const memoryDelta = group.memory - previous.memory;
+          const diskDelta = group.disk - previous.disk;
+
+          if (cpuDelta >= 4) {
+            detected.push({
+              app: group.displayName,
+              kind: "CPU",
+              value: `+${formatPercent(cpuDelta)}`,
+              detail: `${formatPercent(group.cpu)} now`,
+              weight: cpuDelta,
+              at: now,
+              tone: cpuDelta > 18 ? "hot" : "active"
+            });
+          } else if (memoryDelta >= 80 * 1024 * 1024) {
+            detected.push({
+              app: group.displayName,
+              kind: "Memory",
+              value: `+${formatBytes(memoryDelta)}`,
+              detail: `${formatBytes(group.memory)} now`,
+              weight: memoryDelta / (80 * 1024 * 1024),
+              at: now,
+              tone: "memory"
+            });
+          } else if (diskDelta >= 1_000_000) {
+            detected.push({
+              app: group.displayName,
+              kind: "Disk",
+              value: `+${formatBytes(diskDelta)}`,
+              detail: "recent activity",
+              weight: diskDelta / 1_000_000,
+              at: now,
+              tone: "disk"
+            });
+          }
+        }
+
+        previousGroups = nextGroups;
+        changeEvents = [...detected, ...changeEvents]
+          .filter((event) => now - event.at < 90_000)
+          .sort((a, b) => b.weight - a.weight)
+          .slice(0, 6);
+        renderChanges();
+      }
+
+      function renderChanges() {
+        const tones = {
+          active: ["#dbeafe", "#1d4ed8"],
+          hot: ["#fee2e2", "#991b1b"],
+          memory: ["#dcfce7", "#166534"],
+          disk: ["#ffedd5", "#9a3412"]
+        };
+
+        document.querySelector("#change-grid").innerHTML = changeEvents.length
+          ? changeEvents.slice(0, 3).map((event) => {
+              const [bg, text] = tones[event.tone] || tones.active;
+              const seconds = Math.max(1, Math.round((Date.now() - event.at) / 1000));
+              return `
+                <div class="change-card">
+                  <span class="change-pill" style="--change-bg:${bg}; --change-text:${text}">${event.kind} ${event.value}</span>
+                  <strong>${event.app}</strong>
+                  <span>${event.detail} · ${seconds}s ago</span>
+                </div>
+              `;
+            }).join("")
+          : `<div class="change-card"><strong>Steady</strong><span>No notable jumps in the last moment.</span></div>`;
+      }
+
+      function usageColor(percent) {
+        if (percent >= 80) return "#dc2626";
+        if (percent >= 55) return "#f59e0b";
+        if (percent >= 25) return "#2f6df6";
+        return "#10b981";
+      }
+
+      function equalizerColor(percent) {
+        if (percent >= 75) return "#dc2626";
+        if (percent >= 50) return "#f59e0b";
+        if (percent >= 20) return "#2f6df6";
+        return "#10b981";
+      }
+
+      function impactLevel(score) {
+        if (score >= 80) return { label: "Critical", bg: "#fee2e2", text: "#991b1b" };
+        if (score >= 55) return { label: "High", bg: "#ffedd5", text: "#9a3412" };
+        if (score >= 25) return { label: "Medium", bg: "#dbeafe", text: "#1d4ed8" };
+        return { label: "Low", bg: "#dcfce7", text: "#166534" };
+      }
+
+      function typeLabel(type) {
+        const labels = {
+          "user-app": "User app",
+          background: "Background",
+          "windows-system": "Windows system",
+          security: "Security",
+          unknown: "Unknown"
+        };
+        return labels[type] || type;
+      }
+
+      function renderCoreMonitor() {
+        if (!perCoreCpu.length) return;
+        coreHistory.push(perCoreCpu.slice());
+        coreHistory = coreHistory.slice(-120);
+        document.querySelector("#core-bars").innerHTML = perCoreCpu.map((value, index) => {
+          const color = usageColor(value);
+          return `
+            <div class="core-bar">
+              <strong>C${index + 1}</strong>
+              <span class="core-track"><span class="core-fill" style="height:${Math.max(2, value)}%; --core-color:${color}"></span></span>
+              <span>${formatPercent(value)}</span>
+            </div>
+          `;
+        }).join("");
+        drawCoreHistory();
+      }
+
+      function renderInsights() {
+        const topCpu = [...processes].sort((a, b) => b.cpu - a.cpu)[0];
+        const topDisk = [...processes].sort((a, b) => b.disk - a.disk)[0];
+        const topGpu = [...processes].sort((a, b) => b.gpu - a.gpu)[0];
+        const memoryPercent = (memoryUsed / Math.max(1, memoryTotal)) * 100;
+        const maxCore = perCoreCpu.length ? Math.max(...perCoreCpu) : systemCpu;
+        const reasons = [];
+
+        if (systemCpu >= 45 || maxCore >= 75) {
+          reasons.push(`${topCpu.displayName} is the top CPU user right now (${formatPercent(topCpu.cpu)}).`);
+        }
+        if (memoryPercent >= 80) {
+          reasons.push(`Memory pressure is high (${formatPercent(memoryPercent)} used).`);
+        }
+        if (topDisk && topDisk.disk > 1_000_000) {
+          reasons.push(`${topDisk.displayName} is active on disk (${formatBytes(topDisk.disk)} in the last sample).`);
+        }
+        if (topGpu && topGpu.gpu > 10) {
+          reasons.push(`${topGpu.displayName} is using the GPU (${formatPercent(topGpu.gpu)}).`);
+        }
+
+        const fanLikely = reasons.length > 0;
+        document.querySelector("#insight-title").textContent = fanLikely ? "Fan likely caused by" : "System signals";
+        document.querySelector("#reasons").innerHTML = (fanLikely
+          ? reasons
+          : [
+              `CPU is ${formatPercent(systemCpu)} and memory is ${formatPercent(memoryPercent)} used.`,
+              "No strong fan trigger is visible right now.",
+              "If the fan is on, it may be cooling from earlier activity or charging heat."
+            ]
+        ).map((reason) => `<p>${reason}</p>`).join("");
+      }
+
+      function drawCoreHistory() {
+        const canvas = document.querySelector("#core-history");
+        const context = canvas.getContext("2d");
+        const rect = canvas.getBoundingClientRect();
+        const ratio = devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+        canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, rect.width, rect.height);
+        context.fillStyle = "#08111f";
+        context.fillRect(0, 0, rect.width, rect.height);
+
+        context.strokeStyle = "rgba(255,255,255,0.08)";
+        context.lineWidth = 1;
+        for (let y = 0; y <= 4; y += 1) {
+          const gy = (rect.height / 4) * y;
+          context.beginPath();
+          context.moveTo(0, gy);
+          context.lineTo(rect.width, gy);
+          context.stroke();
+        }
+
+        const coreCount = perCoreCpu.length;
+        for (let core = 0; core < coreCount; core += 1) {
+          context.beginPath();
+          context.strokeStyle = coreColors[core % coreColors.length];
+          context.lineWidth = core === 0 ? 2 : 1.4;
+          coreHistory.forEach((sample, index) => {
+            const x = rect.width - (coreHistory.length - 1 - index) * (rect.width / 119);
+            const y = rect.height - ((sample[core] || 0) / 100) * rect.height;
+            if (index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          context.stroke();
+        }
+
+        context.fillStyle = "rgba(255,255,255,0.72)";
+        context.font = "11px Inter, system-ui, sans-serif";
+        context.fillText("100%", 8, 14);
+        context.fillText("now", rect.width - 32, rect.height - 10);
+      }
+
+      function renderActivityMap(visible) {
+        const groups = groupedProcesses(visible).slice(0, 7);
+        document.querySelector("#activity-map").innerHTML = groups.map((p) => {
+          const cpuWidth = Math.min(100, Math.max(2, p.cpu));
+          const memoryPercent = (p.memory / Math.max(1, memoryTotal)) * 100;
+          const memoryWidth = Math.min(100, Math.max(2, memoryPercent));
+          const diskPercent = Math.min(100, p.disk / 1_000_000);
+          const diskWidth = Math.max(2, diskPercent);
+          const score = Math.round(Math.min(100, p.cpu * 0.55 + memoryPercent * 0.3 + diskPercent * 0.15));
+          const impact = impactLevel(score);
+          const cpuActive = p.cpu > 0.5 ? "active" : "";
+          const memoryActive = memoryPercent > 1 ? "active" : "";
+          const diskActive = p.disk > 100_000 ? "active" : "";
+          return `
+            <button class="activity-card" data-pid="${p.pid}" style="--impact-bg:${impact.bg}; --impact-text:${impact.text}">
+              <span class="activity-name">
+                <strong>${p.displayName}</strong>
+                <small>${p.count > 1 ? `${p.count} processes` : p.name}</small>
+              </span>
+              <span class="activity-meters">
+                <span class="meter-line"><span>CPU</span><span class="meter-track"><span class="meter-fill ${cpuActive}" style="width:${cpuWidth}%; --meter-color:${usageColor(p.cpu)}"></span></span><span>${formatPercent(p.cpu)}</span></span>
+                <span class="meter-line"><span>RAM</span><span class="meter-track"><span class="meter-fill ${memoryActive}" style="width:${memoryWidth}%; --meter-color:${usageColor(memoryPercent)}"></span></span><span>${formatBytes(p.memory)}</span></span>
+                <span class="meter-line"><span>Disk</span><span class="meter-track"><span class="meter-fill ${diskActive}" style="width:${diskWidth}%; --meter-color:${usageColor(diskPercent)}"></span></span><span>${formatBytes(p.disk)}</span></span>
+              </span>
+              <span class="activity-impact">
+                <span>Impact</span>
+                <strong>${impact.label}</strong>
+              </span>
+            </button>
+          `;
+        }).join("");
+        document.querySelectorAll(".activity-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            const group = groups.find((p) => String(p.pid) === card.dataset.pid);
+            if (group) openProcess(group);
+          });
+        });
+      }
+
+      function render() {
+        const visible = filtered();
+        if (processes.length === 0) {
+          demoTick();
+          return;
+        }
+        const totalCpu = systemCpu;
+        const memoryPercent = (memoryUsed / memoryTotal) * 100;
+        document.querySelector("#cpu").textContent = formatPercent(totalCpu);
+        document.querySelector("#memory").textContent = formatPercent(memoryPercent);
+        document.querySelector("#memory-detail").textContent = `${formatBytes(memoryUsed)} / ${formatBytes(memoryTotal)}`;
+        document.querySelector("#count").textContent = String(processes.length + (liveMode ? 0 : 126));
+        document.querySelector("#cpu-tile").style.cssText = `--tile-fill:${Math.min(100, totalCpu)}%; --tile-color:${usageColor(totalCpu)}`;
+        document.querySelector("#memory-tile").style.cssText = `--tile-fill:${Math.min(100, memoryPercent)}%; --tile-color:${usageColor(memoryPercent)}`;
+        document.querySelector("#process-tile").style.cssText = `--tile-fill:${Math.min(100, (processes.length / 350) * 100)}%; --tile-color:#8a5cf6`;
+        updateChanges(visible);
+        renderCoreMonitor();
+        renderActivityMap(visible);
+
+        renderInsights();
+
+        document.querySelector("#rows").innerHTML = visible.map((p) => `
+          <tr data-pid="${p.pid}">
+            <td><strong>${p.displayName}</strong><small>${p.name} - PID ${p.pid}</small></td>
+            <td><span class="badge ${p.type}">${typeLabel(p.type)}</span></td>
+            <td>${formatPercent(p.cpu)}</td>
+            <td>${formatBytes(p.memory)}</td>
+            <td>${formatBytes(p.disk)}</td>
+            <td>${p.network.toFixed(1)}</td>
+            <td>${formatPercent(p.gpu)}</td>
+          </tr>
+        `).join("");
+        document.querySelectorAll("#rows tr").forEach((row) => {
+          row.addEventListener("click", () => {
+            const process = processes.find((p) => String(p.pid) === row.dataset.pid);
+            if (process) openProcess(process);
+          });
+        });
+
+        document.querySelector("#timeline").innerHTML = Array.from({ length: 30 }, (_, i) => {
+          const wobble = 0.52 + Math.abs(Math.sin(Date.now() / 520 + i * 0.7)) * 0.42;
+          const trend = i / 38;
+          const h = Math.max(8, Math.min(100, totalCpu * wobble + trend * 14));
+          return `<div class="bar" style="height:${h}%; --bar-color:${equalizerColor(h)}" title="${Math.round(h)}% activity"></div>`;
+        }).join("");
+        document.querySelector("#spikes").innerHTML = visible.slice(0, 5).map((p) => `<button class="spike" data-pid="${p.pid}"><strong>${p.displayName}</strong><span>${formatPercent(p.cpu)} CPU</span></button>`).join("");
+        document.querySelectorAll(".spike").forEach((button) => {
+          button.addEventListener("click", () => {
+            const process = processes.find((p) => String(p.pid) === button.dataset.pid);
+            if (process) openProcess(process);
+          });
+        });
+      }
+
+      function draw() {
+        if (!canvas || !ctx) return;
+        const rect = canvas.getBoundingClientRect();
+        const ratio = devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+        canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, 0, rect.width, rect.height);
+        waveHits = [];
+
+        filtered().slice(0, 12).forEach((p, index, items) => {
+          const rowHeight = rect.height / Math.max(1, items.length);
+          const top = rowHeight * index;
+          const y = top + rowHeight / 2;
+          const left = 150;
+          const right = rect.width - 24;
+          const trackWidth = Math.max(120, right - left);
+          const cpuWidth = Math.max(5, Math.min(trackWidth, trackWidth * (p.cpu / 100)));
+          const memoryRadius = Math.max(4, Math.min(16, 4 + p.memory / (900 * 1024 * 1024)));
+          const diskLevel = Math.min(1, p.disk / 50_000_000);
+          const networkTicks = Math.min(8, Math.round(p.network));
+          const color = colors[index % colors.length];
+
+          waveHits.push({ top, bottom: top + rowHeight, process: p });
+
+          ctx.fillStyle = index % 2 === 0 ? "#ffffff" : "#f3f6fb";
+          ctx.fillRect(8, top + 3, rect.width - 16, rowHeight - 6);
+
+          ctx.fillStyle = "#182230";
+          ctx.fillStyle = "#182230";
+          ctx.font = "12px Inter, system-ui, sans-serif";
+          ctx.fillText(p.displayName.slice(0, 19), 18, y - 2);
+          ctx.fillStyle = "#6b7788";
+          ctx.font = "10px Inter, system-ui, sans-serif";
+          ctx.fillText(`${formatPercent(p.cpu)} CPU`, 18, y + 13);
+
+          ctx.fillStyle = "#e6edf6";
+          roundRect(ctx, left, y - 8, trackWidth, 16, 8);
+          ctx.fill();
+
+          ctx.fillStyle = color;
+          roundRect(ctx, left, y - 8, cpuWidth, 16, 8);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = 0.75;
+          const offset = (frame * (1 + diskLevel * 5)) % 28;
+          for (let x = left + offset; x < left + cpuWidth; x += 28) {
+            ctx.fillRect(x, y - 2, 12, 4);
+          }
+          ctx.globalAlpha = 1;
+
+          ctx.beginPath();
+          ctx.fillStyle = "#182230";
+          ctx.arc(right - 78, y, memoryRadius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "10px Inter, system-ui, sans-serif";
+          ctx.fillText("M", right - 82, y + 3);
+
+          ctx.strokeStyle = "#0f9f8f";
+          ctx.lineWidth = 2;
+          for (let tick = 0; tick < networkTicks; tick += 1) {
+            const x = right - 42 + tick * 5;
+            ctx.beginPath();
+            ctx.moveTo(x, y - 8);
+            ctx.lineTo(x, y + 8);
+            ctx.stroke();
+          }
+        });
+
+        frame += 1;
+        requestAnimationFrame(draw);
+      }
+
+      function roundRect(context, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.arcTo(x + width, y, x + width, y + height, r);
+        context.arcTo(x + width, y + height, x, y + height, r);
+        context.arcTo(x, y + height, x, y, r);
+        context.arcTo(x, y, x + width, y, r);
+        context.closePath();
+      }
+
+      function openProcess(p) {
+        document.querySelector("#process-drawer").innerHTML = `
+          <button class="drawer-close" id="drawer-close" title="Close">x</button>
+          <span class="badge ${p.type}">${typeLabel(p.type)}</span>
+          <h2>${p.displayName}</h2>
+          <p class="drawer-subtitle">${p.name}</p>
+          <p class="drawer-explain">${p.explanation}</p>
+          <div class="drawer-stats">
+            <div><span>CPU</span><strong>${formatPercent(p.cpu)}</strong></div>
+            <div><span>Memory</span><strong>${formatBytes(p.memory)}</strong></div>
+            <div><span>Disk</span><strong>${formatBytes(p.disk)}</strong></div>
+            <div><span>Network</span><strong>${p.network.toFixed(1)}</strong></div>
+            <div><span>GPU</span><strong>${formatPercent(p.gpu)}</strong></div>
+            <div><span>Startup</span><strong>${p.startup ? "Yes" : "No"}</strong></div>
+          </div>
+          <div class="path-box"><span>Path</span><p>${p.path || "Not available"}</p></div>
+        `;
+        document.querySelector("#drawer-backdrop").classList.add("open");
+        document.querySelector("#drawer-close").addEventListener("click", closeProcess);
+      }
+
+      function closeProcess() {
+        document.querySelector("#drawer-backdrop").classList.remove("open");
+      }
+
+      document.querySelector("#refresh").addEventListener("click", tick);
+      document.querySelector("#drawer-backdrop").addEventListener("click", closeProcess);
+      document.querySelector("#process-drawer").addEventListener("click", (event) => event.stopPropagation());
+      if (canvas) {
+        canvas.addEventListener("click", (event) => {
+          const rect = canvas.getBoundingClientRect();
+          const y = event.clientY - rect.top;
+          const hit = waveHits.find((row) => y >= row.top && y <= row.bottom);
+          if (hit) openProcess(hit.process);
+        });
+      }
+      document.querySelector("#search").addEventListener("input", render);
+      document.querySelector("#sort").addEventListener("change", render);
+      document.querySelectorAll(".filters input").forEach((input) => input.addEventListener("change", render));
+      document.querySelectorAll(".metric").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedMetric = button.dataset.metric;
+          document.querySelectorAll(".metric").forEach((item) => item.classList.toggle("active", item === button));
+        });
+      });
+      setInterval(tick, 1000);
+      setInterval(renderChanges, 1000);
+      setInterval(updateClock, 1000);
+      updateClock();
+      demoTick();
+      tick();
+      draw();
+    </script>
+  </body>
+</html>
